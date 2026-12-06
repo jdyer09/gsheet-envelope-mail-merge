@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Privacy: the browser blocks every network request this page could make.
+     Scripts and styles may only come from this site's own files. -->
+<meta http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<title>Envelope Merge</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<aside class="panel">
+  <header class="brand">
+    <h1>Envelope Merge</h1>
+    <p class="tagline">Addresses → printable envelopes. Your data never leaves this browser.</p>
+  </header>
+
+  <section>
+    <h2>1. Addresses</h2>
+    <label class="drop" id="drop">
+      <input type="file" id="file" accept=".csv,.tsv,.txt,.xlsx,.xls,.ods">
+      <span><strong>Choose a file</strong> or drop it here<br><small>CSV, Excel (.xlsx/.xls) or .ods</small></span>
+    </label>
+    <details>
+      <summary>…or paste from a spreadsheet</summary>
+      <textarea id="paste" rows="5" placeholder="Copy the cells (including the header row) and paste here"></textarea>
+      <button type="button" id="usePaste">Use pasted data</button>
+    </details>
+    <p id="fileStatus" class="status"></p>
+    <details class="help">
+      <summary>How to set up your sheet</summary>
+      <p>Put one address per row and column names in the first row. Use these names, or common variations (they’re matched automatically):</p>
+      <table class="cols">
+        <tr><th>Column</th><th>Also recognized</th></tr>
+        <tr><td>Name</td><td>Full Name, Recipient — or use First + Last</td></tr>
+        <tr><td>Company</td><td>Organization <em>(optional)</em></td></tr>
+        <tr><td>Address1</td><td>Address, Street, Address Line 1</td></tr>
+        <tr><td>Address2</td><td>Apt, Suite, Unit <em>(optional)</em></td></tr>
+        <tr><td>City</td><td>Town</td></tr>
+        <tr><td>State</td><td>Province, Prov, Region</td></tr>
+        <tr><td>Zip</td><td>ZIP Code, Postal Code, Postcode</td></tr>
+        <tr><td>Country</td><td><em>optional</em> — blank means your home country</td></tr>
+      </table>
+      <p>Use 2-letter state/province codes (CO, ON, QC). Format the ZIP column as text in your spreadsheet if you can, so leading zeros survive (we also fix them for you).</p>
+      <p><a href="template.csv" download>Download template.csv</a> · <a href="template.xlsx" download>template.xlsx</a> · <a href="sample.csv" download>sample.csv</a></p>
+    </details>
+  </section>
+
+  <section id="mapSection" hidden>
+    <h2>2. Match columns</h2>
+    <div id="mapping" class="grid2"></div>
+  </section>
+
+  <section>
+    <h2>3. Envelope</h2>
+    <div class="grid2">
+      <label>Size
+        <select id="size"></select>
+      </label>
+      <label>Mailing from
+        <select id="home">
+          <option value="US">United States</option>
+          <option value="CA">Canada</option>
+        </select>
+      </label>
+    </div>
+    <div class="grid2" id="customSize" hidden>
+      <label>Width (in) <input type="number" id="customW" step="0.125" min="3" max="15"></label>
+      <label>Height (in) <input type="number" id="customH" step="0.125" min="3" max="15"></label>
+    </div>
+  </section>
+
+  <section>
+    <h2>4. Return address</h2>
+    <label class="check"><input type="checkbox" id="retOn"> Print a return address</label>
+    <textarea id="retText" rows="4" placeholder="Your Name&#10;123 Your Street&#10;Denver CO  80202"></textarea>
+    <div class="grid3">
+      <label>Font <select id="retFont" class="fontSel"></select></label>
+      <label>Size (pt) <input type="number" id="retSize" min="6" max="24" step="0.5"></label>
+      <label class="check"><input type="checkbox" id="retBold"> Bold first line</label>
+    </div>
+    <div class="grid2">
+      <label>From left (in) <input type="number" id="retX" step="0.05" min="0"></label>
+      <label>From top (in) <input type="number" id="retY" step="0.05" min="0"></label>
+    </div>
+  </section>
+
+  <section>
+    <h2>5. Recipient address</h2>
+    <div class="grid3">
+      <label>Font <select id="font" class="fontSel"></select></label>
+      <label>Size (pt) <input type="number" id="fontSize" min="8" max="36" step="0.5"></label>
+      <label>Line spacing <input type="number" id="lineHeight" min="1" max="2.5" step="0.05"></label>
+    </div>
+    <label class="custom-font">Custom font name <input type="text" id="customFont" placeholder="Any font installed on your computer"></label>
+    <div class="checks">
+      <label class="check"><input type="checkbox" id="bold"> Bold name</label>
+      <label class="check"><input type="checkbox" id="upper"> ALL CAPS (post-office preferred)</label>
+      <label class="check"><input type="checkbox" id="comma"> Comma after city</label>
+    </div>
+    <div class="grid2">
+      <label>Nudge right (in) <input type="number" id="offX" step="0.05"></label>
+      <label>Nudge down (in) <input type="number" id="offY" step="0.05"></label>
+    </div>
+  </section>
+
+  <section class="actions">
+    <button type="button" id="print" class="primary" disabled>Print envelopes</button>
+    <button type="button" id="reset" class="link">Reset settings</button>
+    <p class="hint">In the print dialog: set margins to <em>None</em>, turn off headers and footers, and choose your envelope paper size. Print one test on plain paper first.</p>
+  </section>
+</aside>
+
+<main class="preview">
+  <div class="toolbar">
+    <span id="count">No addresses loaded</span>
+    <label class="check"><input type="checkbox" id="onlyWarn"> Show only rows with problems</label>
+    <span class="sel"><button type="button" id="selAll" class="link">Select all</button> · <button type="button" id="selNone" class="link">none</button></span>
+    <label class="zoom">Zoom <input type="range" id="zoom" min="0.3" max="1" step="0.05" value="0.6"></label>
+  </div>
+  <div id="envelopes" class="envelopes">
+    <div class="empty">Load a CSV or Excel file to see your envelopes here.<br>
+      <button type="button" id="loadSample" class="link">Try it with sample addresses</button></div>
+  </div>
+</main>
+
+<div id="printArea" class="print-area" aria-hidden="true"></div>
+<script src="app.js"></script>
+</body>
+</html>
